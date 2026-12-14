@@ -46,6 +46,7 @@ This bridges technical security knowledge with governance and risk management th
 5. [Findings Summary](05-findings-summary.md)
 6. [ATO Recommendation](06-ato-recommendation.md)
 7. [Continuous Monitoring](07-continuous-monitoring.md)
+8. [STIG Hardening Lab](08-stig-hardening-lab.md): a hands-on scan → fix → rescan of Windows 11 against the DoD STIG, mapped to 800-53
 
 ---
 
