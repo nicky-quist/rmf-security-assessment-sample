@@ -67,20 +67,74 @@ SCC scores passed rules divided by passed plus open rules. That formula reproduc
 
 ---
 
+## Round 2: CAT I Findings
+
+CAT I findings are the ones that block an ATO, so I went after them next. Of the 16 CAT I items, 13 were open and 3 couldn't be checked automatically.
+
+**Fixed (10).** All ten come down to registry values, so I applied them with one PowerShell script, using the exact values from each rule's Check text, then rebooted and rescanned.
+
+| STIG Rule | Finding | Setting | CCI | NIST 800-53 |
+|-----------|---------|---------|-----|-------------|
+| V-253284 (WN11-00-000150) | SEHOP off | `DisableExceptionChainValidation` = 0 | CCI-002824 | SI-16 |
+| V-253382 (WN11-CC-000155) | Solicited Remote Assistance allowed | `fAllowToGetHelp` = 0 | CCI-001090 | SC-4 |
+| V-253386 (WN11-CC-000180) | AutoPlay on for non-volume devices | `NoAutoplayfornonVolume` = 1 | CCI-001764 | CM-7(2) |
+| V-253387 (WN11-CC-000185) | AutoRun commands allowed | `NoAutorun` = 1 | CCI-001764 | CM-7(2) |
+| V-253388 (WN11-CC-000190) | AutoPlay on for all drives | `NoDriveTypeAutoRun` = 255 | CCI-001764 | CM-7(2) |
+| V-253411 (WN11-CC-000315) | "Always install with elevated privileges" not disabled | `AlwaysInstallElevated` = 0 | CCI-001812 | CM-11(2) |
+| V-253416 (WN11-CC-000330) | WinRM client allows Basic auth | WinRM Client `AllowBasic` = 0 | CCI-000877 | MA-4 |
+| V-253418 (WN11-CC-000345) | WinRM service allows Basic auth | WinRM Service `AllowBasic` = 0 | CCI-000877 | MA-4 |
+| V-253454 (WN11-SO-000150) | Anonymous SAM/share enumeration allowed | `RestrictAnonymous` = 1 | CCI-001090 | SC-4 |
+| V-253462 (WN11-SO-000205) | LM and NTLM responses accepted | `LmCompatibilityLevel` = 5 | CCI-000366 | CM-6 |
+
+**Reviewed by hand (3).** These are policy questions a scanner can't answer. I reviewed each one in STIG Viewer and recorded the result in the checklist:
+
+| STIG Rule | Question | Result | Reasoning |
+|-----------|----------|--------|-----------|
+| V-253264 | Is antivirus running? | Not a Finding | Microsoft Defender Antivirus is on and current |
+| V-253269 | Do only system admins have admin rights? | Not a Finding | Only labadmin, the system owner, is in Administrators |
+| V-253294 | Are admin accounts kept off the internet? | **Open** | The one account does both admin work and browsing |
+
+**Results:**
+
+| Metric | Before | After |
+|--------|--------|-------|
+| Score | 41.38% | 45.69% |
+| CAT I open | 13 | 3 (+1 from manual review) |
+| Total open | 136 | 126 |
+
+All 10 fixed rules flipped to Not a Finding, and nothing else changed status.
+
+---
+
+## POA&M (Open CAT I Items)
+
+Some findings can't be fixed right away. Instead of hiding them, they go into a Plan of Action and Milestones (POA&M), which records each weakness, its risk, why it's still open, and the plan to close it. This is what an authorizing official reviews alongside the scan results.
+
+| # | Weakness | STIG Rule | Control | Risk | Why It's Open | Planned Fix | Milestone |
+|---|----------|-----------|---------|------|---------------|-------------|-----------|
+| 1 | Disk not encrypted | V-253259 | SC-28(1) | High: data on a lost or stolen disk is readable | Lab VM; encrypting it adds a boot PIN and disk overhead | Enable BitLocker with the VM's virtual TPM | Next lab session |
+| 2 | No pre-boot PIN | V-253260 | SC-28(1) | High: TPM-only unlock is open to some physical attacks | Depends on item 1 | Set "Require startup PIN with TPM" when BitLocker is enabled | With item 1 |
+| 3 | Credential Guard not running | V-253370 | CM-6 | High: credentials in memory can be stolen with tools like Mimikatz | Not feasible here: Credential Guard needs virtualization-based security, which this VM can't run nested under Hyper-V | Validate on physical hardware or a Hyper-V VM with nested virtualization; until then, accept the risk for the lab only | Risk accepted (lab) |
+| 4 | Admin account used for browsing | V-253294 | CM-6 | High: a browser exploit runs with admin rights | Single-account lab VM | Create a standard user for daily use; keep labadmin for admin tasks only | Next lab session |
+
+Item 3 is the realistic one. Not every finding can be fixed on every platform, so an assessor documents the technical limit and the risk decision rather than marking it fixed or ignoring it.
+
+---
+
 ## Where This Fits in RMF
 
 - **Implement (Step 4):** STIG settings are how a DoD system actually implements many 800-53 controls. "IA-5(1)" turns into a specific registry value on a specific OS.
 - **Assess (Step 5):** The SCC scan is the assessment evidence. The STIG rule's Check text is the test procedure, and the CCI is the link from that test result back to the control.
-- **Authorize (Step 6):** Open findings like the 136 that remain become POA&M items, each with a severity, a fix, and a target date. They feed the same risk logic as the [Findings Summary](05-findings-summary.md) and [ATO Recommendation](06-ato-recommendation.md).
+- **Authorize (Step 6):** Open findings become POA&M items, each with a risk, a fix, and a milestone, like the CAT I POA&M above. They feed the same risk logic as the [Findings Summary](05-findings-summary.md) and [ATO Recommendation](06-ato-recommendation.md).
 - **Monitor (Step 7):** Rerunning the same scan on a schedule and diffing results is configuration-drift detection in its simplest form.
 
 ---
 
 ## Next Steps
 
-- Fix the 13 open CAT I findings. CAT I items are the ones that block an ATO.
+- Close POA&M items 1, 2 and 4 (BitLocker with PIN, separate standard user).
 - Work through the audit policy cluster (the AU family), the largest group of open CAT II findings.
-- Build a POA&M for whatever stays open, with a risk justification for each item.
+- Extend the POA&M to cover the CAT II items that stay open.
 
 ---
 
