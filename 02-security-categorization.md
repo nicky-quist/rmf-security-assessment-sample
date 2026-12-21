@@ -17,6 +17,10 @@ System downtime would delay services but would not result in immediate life-thre
 ---
 
 Overall Security Categorization:
-Moderate (with High integrity impact)
+**High**
+
+SC = {(confidentiality, Moderate), (integrity, High), (availability, Moderate)}
+
+FIPS 200 uses the high-water mark: the system's overall level is the highest of the three. Integrity is High, so the system is High.
 
 This categorization drives control selection in the next phase.

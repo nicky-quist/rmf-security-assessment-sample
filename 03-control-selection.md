@@ -1,6 +1,6 @@
 # Control Selection
 
-Controls were selected based on NIST SP 800-53 for a Moderate baseline system, with emphasis on integrity protection.
+Controls were selected from the NIST SP 800-53B **High** baseline, because integrity puts the [overall categorization](02-security-categorization.md) at High. The list below covers the key controls this assessment focused on, not the full baseline.
 
 ## Key Controls Selected
 
@@ -20,7 +20,10 @@ Continuous monitoring of network and host-level activity.
 Standardized secure configurations enforced across systems.
 
 ### RA-5 – Vulnerability Monitoring
-Routine vulnerability scanning and remediation tracking.
+Routine vulnerability scanning to find and report weaknesses.
+
+### SI-2 – Flaw Remediation
+Security patches tested and installed within a defined time period.
 
 ---
 

@@ -3,7 +3,7 @@
 | Finding | Control | Severity | Impact | Recommendation |
 |----------|---------|----------|--------|----------------|
 | MFA not enforced for all privileged accounts | IA-2 | High | Increased risk of account compromise | Enforce MFA across all admin roles |
-| Inconsistent patch timelines | RA-5 | Moderate | Increased vulnerability exposure | Implement automated patch tracking |
+| Inconsistent patch timelines | SI-2 | Moderate | Increased vulnerability exposure | Implement automated patch tracking |
 | Log review not formally documented | AU-6 | Low | Reduced audit visibility | Establish documented review cadence |
 
 ---
