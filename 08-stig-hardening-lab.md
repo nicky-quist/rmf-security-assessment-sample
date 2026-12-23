@@ -8,7 +8,7 @@ The other pages in this project describe an assessment on paper. This one is han
 
 | Item | Detail |
 |------|--------|
-| Target | Windows 11 Enterprise Evaluation (build 26300), fresh install, VirtualBox VM |
+| Target | Windows 11 Enterprise Evaluation (24H2, build 26100), fresh install, VirtualBox VM |
 | Benchmark | DISA Microsoft Windows 11 STIG V2R11 (SCAP benchmark 002.011.019) |
 | Scanner | DISA SCAP Compliance Checker (SCC) 5.16 |
 | Review tool | DISA STIG Viewer 3.8.1 |
@@ -106,16 +106,53 @@ All 10 fixed rules flipped to Not a Finding, and nothing else changed status.
 
 ---
 
+## Round 3: BitLocker and Audit Policy
+
+This round (2026-12-23) went after the two fixable CAT I items left in the POA&M and the audit cluster, the biggest group of open CAT II findings. I applied everything with two PowerShell scripts, restarted, and rescanned.
+
+**Disk encryption (3).** BitLocker is on with the VM's virtual TPM and a startup PIN, so the disk can't be unlocked without the PIN or the recovery key.
+
+| STIG Rule | Finding | Fix | CCI | NIST 800-53 |
+|-----------|---------|-----|-----|-------------|
+| V-253259 (WN11-00-000030) | Disk not encrypted | BitLocker on for C: | CCI-002475 | SC-28(1) |
+| V-253260 (WN11-00-000031) | No pre-boot PIN | Require startup PIN with TPM | CCI-002476 | SC-28(1) |
+| V-253261 (WN11-00-000032) | No minimum PIN length | `MinimumPIN` = 6 | CCI-000804 | IA-8 |
+
+**Audit policy (34).** Grouped by the control each rule maps to:
+
+| What changed | Rules | NIST 800-53 |
+|--------------|-------|-------------|
+| Success/failure auditing for logons, process creation, file shares, removable storage, registry, privilege use and policy changes | 21 | AU-12 c |
+| Auditing for firewall rule changes, detailed file share access and other logon/policy events | 6 | AU-3 |
+| Security, System and Application log sizes raised | 3 | AU-4 |
+| Failed privilege use and process creation audited | 2 | AC-6(9) |
+| Failed account management audited | 1 | SI-11 b |
+| Subcategory settings override the older category settings | 1 | AU-12 a |
+
+**Why it matters:** detections only work if the events exist. Before this round, the machine wasn't recording process creation or file share access, which are two of the first things an analyst looks for.
+
+**Results:**
+
+| Metric | Before | After |
+|--------|--------|-------|
+| Score | 45.69% | 61.21% |
+| CAT I open (scanner) | 3 | 1 |
+| Total open | 126 | 90 |
+
+All 37 targeted rules flipped to Not a Finding. One new finding opened: V-288812 (CAT III, unused accounts), because the new standard account had never signed in when the scan ran. That's a good example of why you rescan after every change.
+
+---
+
 ## POA&M (Open CAT I Items)
 
 Some findings can't be fixed right away. Instead of hiding them, they go into a Plan of Action and Milestones (POA&M), which records each weakness, its risk, why it's still open, and the plan to close it. This is what an authorizing official reviews alongside the scan results.
 
-| # | Weakness | STIG Rule | Control | Risk | Why It's Open | Planned Fix | Milestone |
+| # | Weakness | STIG Rule | Control | Risk | Status | Fix | Milestone |
 |---|----------|-----------|---------|------|---------------|-------------|-----------|
-| 1 | Disk not encrypted | V-253259 | SC-28(1) | High: data on a lost or stolen disk is readable | Lab VM; encrypting it adds a boot PIN and disk overhead | Enable BitLocker with the VM's virtual TPM | Next lab session |
-| 2 | No pre-boot PIN | V-253260 | SC-28(1) | High: TPM-only unlock is open to some physical attacks | Depends on item 1 | Set "Require startup PIN with TPM" when BitLocker is enabled | With item 1 |
-| 3 | Credential Guard not running | V-253370 | CM-6 | High: credentials in memory can be stolen with tools like Mimikatz | Not feasible here: Credential Guard needs virtualization-based security, which this VM can't run nested under Hyper-V | Validate on physical hardware or a Hyper-V VM with nested virtualization; until then, accept the risk for the lab only | Risk accepted (lab) |
-| 4 | Admin account used for browsing | V-253294 | CM-6 | High: a browser exploit runs with admin rights | Single-account lab VM | Create a standard user for daily use; keep labadmin for admin tasks only | Next lab session |
+| 1 | Disk not encrypted | V-253259 | SC-28(1) | High: data on a lost or stolen disk is readable | **Closed** | BitLocker enabled with the VM's virtual TPM | Done 2026-12-23, confirmed by rescan |
+| 2 | No pre-boot PIN | V-253260 | SC-28(1) | High: TPM-only unlock is open to some physical attacks | **Closed** | Startup PIN with TPM required, 6 digits minimum | Done 2026-12-23, confirmed by rescan |
+| 3 | Credential Guard not running | V-253370 | CM-6 | High: credentials in memory can be stolen with tools like Mimikatz | **Open.** Not feasible here: Credential Guard needs virtualization-based security, which this VM can't run nested under Hyper-V | Validate on physical hardware or a Hyper-V VM with nested virtualization; until then, accept the risk for the lab only | Risk accepted (lab) |
+| 4 | Admin account used for browsing | V-253294 | CM-6 | High: a browser exploit runs with admin rights | **Open, partly fixed.** A standard user now exists for daily use, but nothing stops the admin account from browsing, and the rule asks for that | Write the policy and block browsers for admin accounts (AppLocker) | Next lab session |
 
 Item 3 is the realistic one. Not every finding can be fixed on every platform, so an assessor documents the technical limit and the risk decision rather than marking it fixed or ignoring it.
 
@@ -132,10 +169,10 @@ Item 3 is the realistic one. Not every finding can be fixed on every platform, s
 
 ## Next Steps
 
-- Close POA&M items 1, 2 and 4 (BitLocker with PIN, separate standard user).
-- Work through the audit policy cluster (the AU family), the largest group of open CAT II findings.
+- Close POA&M item 4 by blocking browsers for admin accounts.
+- Sign in with the standard account and rescan to clear V-288812.
 - Extend the POA&M to cover the CAT II items that stay open.
 
 ---
 
-*Control mappings follow the DISA CCI list. Scan date: 2026-12-14.*
+*Control mappings follow the DISA CCI list. Scan dates: 2026-12-14 and 2026-12-23.*
